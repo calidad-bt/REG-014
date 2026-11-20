@@ -402,7 +402,7 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
 
 
 /* ---------- RESPONSIVE / MOBILE ---------- */
-/* ---------- MAESTROS (copia del maestro de REG-014) ---------- */
+/* ---------- MAESTROS (lugares frecuentes, editable) ---------- */
 .maestro-toolbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
 #maestros input.maestro-buscar{flex:1 1 260px; max-width:420px; height:30px; padding:0 10px; font-size:12px; font-family:var(--font);
   border:1px solid var(--border); border-radius:var(--radius); background:#fff; color:var(--text);}
@@ -696,25 +696,27 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
     </div>
   </div>
 
-  <!-- ================= HOJA: MAESTROS (copia de solo lectura del maestro de REG-014) ================= -->
+  <!-- ================= HOJA: MAESTROS (lugares frecuentes, editable) ================= -->
   <div class="doc-block section-page" id="maestros">
     <div class="card">
       <div class="card-body">
         <div class="section-title">Maestro de Lugares</div>
         <p style="font-size:11px; color:var(--text-2); margin-bottom:12px;">
-          Copia del maestro de la app REG-014 original (Centros de Salud, Encomiendas, Esterilizadoras, Proveedores y
-          Clientes, Puntos Fijos). Al escribir en la columna "Lugar" de Movimientos se buscan coincidencias acá y, al
-          elegir una, se completan solas la dirección y la localidad.
+          Lugares frecuentes (Centros de Salud, Encomiendas, Esterilizadoras, Proveedores y Clientes, Puntos Fijos),
+          tomados en un principio del maestro de la app REG-014 original. Se pueden agregar lugares, corregir sus datos
+          y marcar su ubicación con el pin; los cambios quedan en esta app y no modifican REG-014. Al escribir en la
+          columna "Lugar" de Movimientos se buscan coincidencias acá y, al elegir una, se completan solas la dirección,
+          la localidad y la ubicación marcada.
         </p>
         <div class="maestro-toolbar no-print">
           <input type="text" class="maestro-buscar" id="maestroBuscar" placeholder="Buscar por nombre o dirección...">
-          <button class="btn btn-light" id="btnActualizarMaestro" type="button" style="display:none;" title="Vuelve a copiar el maestro desde REG-014 (no modifica REG-014)">Actualizar desde REG-014</button>
           <span class="maestro-info" id="maestroInfo"></span>
         </div>
         <div class="maestro-subtabs no-print" id="maestroSubtabs"></div>
+        <button class="btn-add-row no-print" id="btnAgregarLugar" type="button" style="margin-bottom:10px;">+ Agregar lugar</button>
         <div class="table-scroll">
           <table>
-            <thead><tr><th style="width:36px;">#</th><th>Nombre</th><th>Dirección</th><th style="width:170px;">Localidad</th><th style="width:150px;">Categoría</th></tr></thead>
+            <thead><tr><th style="width:36px;">#</th><th>Nombre</th><th>Dirección</th><th style="width:170px;">Localidad</th><th style="width:190px;">Categoría</th><th class="no-print" style="width:40px;"></th></tr></thead>
             <tbody id="tbodyMaestro"></tbody>
           </table>
         </div>
@@ -1131,6 +1133,10 @@ async function cargarInicial(){
 }
 
 let guardadosPendientes = 0;
+function horaAhora(){
+  const now = new Date();
+  return String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")+":"+String(now.getSeconds()).padStart(2,"0");
+}
 function persistir(){
   lastTs = Date.now();
   const payload = { data: DATA, ts: lastTs };
@@ -1138,11 +1144,7 @@ function persistir(){
   setSyncStatus("Guardando…","");
   guardadosPendientes++;
   getDbRef().set(payload).then(()=>{
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2,"0");
-    const mm = String(now.getMinutes()).padStart(2,"0");
-    const ss = String(now.getSeconds()).padStart(2,"0");
-    setSyncStatus("Guardado "+hh+":"+mm+":"+ss,"sync-ok");
+    setSyncStatus("Guardado "+horaAhora(),"sync-ok");
     setTimeout(()=>{ setSyncStatus("En vivo","sync-ok"); }, 2000);
   }).catch(()=>{ setSyncStatus("Sin conexión","sync-error"); })
     .finally(()=>{ guardadosPendientes--; });
@@ -1710,36 +1712,39 @@ document.getElementById("rutaModalOverlay").addEventListener("click", e=>{
 });
 
 /* ============================================================
-   CORREGIR UBICACIÓN DE UN LUGAR EN EL MAPA
+   CORREGIR UBICACIÓN EN EL MAPA (de una fila de Movimientos o de un lugar
+   del Maestro)
    Se arrastra (o se toca) el marcador hasta el lugar correcto. La corrección
    queda guardada para esa dirección y tiene prioridad sobre la búsqueda
-   automática; al guardar se recalculan los km que dependen de ese lugar
-   (el de esa fila y el de la fila siguiente del día).
+   automática. Desde Movimientos, al guardar se recalculan los km que dependen
+   de ese lugar (el de esa fila y el de la fila siguiente del día). Desde el
+   Maestro, la ubicación queda guardada en el lugar y se usa en los cálculos
+   de km siguientes de cualquier fila con esa misma dirección.
 ============================================================ */
-let ubicLeafletMap = null, ubicLeafletMarker = null, ubicAjusteActual = null; // { filaId, texto }
+let ubicLeafletMap = null, ubicLeafletMarker = null, ubicAjusteActual = null; // { tipo:"fila"|"maestro", id, texto }
 function cerrarUbicModal(){
   document.getElementById("ubicModalOverlay").classList.remove("abierto");
   if(ubicLeafletMap){ ubicLeafletMap.remove(); ubicLeafletMap = null; ubicLeafletMarker = null; }
   ubicAjusteActual = null;
 }
-async function abrirAjusteUbicacion(f){
-  const texto = textoConsulta(f);
-  if(!texto){ alert("Primero cargá el lugar o su dirección."); return; }
-  ubicAjusteActual = { filaId: f.id, texto };
+async function abrirMapaUbicacion(aj, subTexto, locPref, inicial){
+  ubicAjusteActual = aj;
   const overlay = document.getElementById("ubicModalOverlay");
   const sub = document.getElementById("ubicModalSub");
   const mapDiv = document.getElementById("ubicModalMap");
   overlay.classList.add("abierto");
-  const nom = (f.lugar||"").trim();
-  sub.textContent = (nom && normalizarTexto(nom) !== normalizarTexto(texto)) ? `${nom} — ${texto}` : texto;
+  sub.textContent = subTexto;
   if(ubicLeafletMap){ ubicLeafletMap.remove(); ubicLeafletMap = null; }
   mapDiv.innerHTML = "";
 
   let lat, lng;
-  const c = await coordsDeTexto(texto, localidadPreferida(f));
-  if(c && !c.error){ lat = c.lat; lng = c.lng; }
-  else { lat = -34.6037; lng = -58.3816; } // centro de CABA si no se encontró
-  if(!ubicAjusteActual || ubicAjusteActual.filaId !== f.id) return; // se cerró mientras buscaba
+  if(inicial){ lat = inicial.lat; lng = inicial.lng; }
+  else {
+    const c = await coordsDeTexto(aj.texto, locPref);
+    if(c && !c.error){ lat = c.lat; lng = c.lng; }
+    else { lat = -34.6037; lng = -58.3816; } // centro de CABA si no se encontró
+  }
+  if(ubicAjusteActual !== aj) return; // se cerró mientras buscaba
 
   ubicLeafletMap = L.map(mapDiv, { tap: false }).setView([lat, lng], 16);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1749,6 +1754,13 @@ async function abrirAjusteUbicacion(f){
   ubicLeafletMarker = L.marker([lat, lng], { draggable: true }).addTo(ubicLeafletMap);
   ubicLeafletMap.on("click", ev=> ubicLeafletMarker.setLatLng(ev.latlng));
   setTimeout(()=>{ if(ubicLeafletMap) ubicLeafletMap.invalidateSize(); }, 60);
+}
+function abrirAjusteUbicacion(f){
+  const texto = textoConsulta(f);
+  if(!texto){ alert("Primero cargá el lugar o su dirección."); return; }
+  const nom = (f.lugar||"").trim();
+  const sub = (nom && normalizarTexto(nom) !== normalizarTexto(texto)) ? `${nom} — ${texto}` : texto;
+  abrirMapaUbicacion({ tipo:"fila", id: f.id, texto }, sub, localidadPreferida(f), null);
 }
 function filasAfectadasPorLugar(f){
   const lista = [f];
@@ -1764,11 +1776,21 @@ document.getElementById("ubicModalGuardar").addEventListener("click", ()=>{
   if(!ubicAjusteActual || !ubicLeafletMarker) return;
   const aj = ubicAjusteActual;
   const pos = ubicLeafletMarker.getLatLng();
+  const ts = Date.now();
   const k = geoKey(aj.texto);
-  DATA.geo[k] = { dir: aj.texto.trim(), lat: pos.lat, lng: pos.lng, manual: true, _cargadoPor: currentUser, _cargadoTs: Date.now() };
+  DATA.geo[k] = { dir: aj.texto.trim(), lat: pos.lat, lng: pos.lng, manual: true, _cargadoPor: currentUser, _cargadoTs: ts };
   delete geoErrores[k];
   cerrarUbicModal();
-  const f = buscarFila(aj.filaId);
+  if(aj.tipo === "maestro"){
+    guardarMaestro(lista=>{
+      const x = lista.find(i=> i.id === aj.id);
+      if(x) Object.assign(x, { lat: pos.lat, lng: pos.lng, manual: true, _cargadoPor: currentUser, _cargadoTs: ts });
+    });
+    renderTabla();
+    persistir();
+    return;
+  }
+  const f = buscarFila(aj.id);
   renderTabla();
   persistir();
   if(f) recalcularKmFilas(filasAfectadasPorLugar(f));
@@ -1779,7 +1801,16 @@ document.getElementById("ubicModalAuto").addEventListener("click", async ()=>{
   if(!confirm("Esto descarta la ubicación marcada a mano y vuelve a buscar la dirección automáticamente. ¿Seguir?")) return;
   delete DATA.geo[geoKey(aj.texto)];
   cerrarUbicModal();
-  const f = buscarFila(aj.filaId);
+  if(aj.tipo === "maestro"){
+    guardarMaestro(lista=>{
+      const x = lista.find(i=> i.id === aj.id);
+      if(x) Object.assign(x, { lat: null, lng: null, manual: false });
+    });
+    renderTabla();
+    persistir();
+    return;
+  }
+  const f = buscarFila(aj.id);
   if(f) await recalcularKmFilas(filasAfectadasPorLugar(f));
   else { renderTabla(); persistir(); }
 });
@@ -3655,7 +3686,7 @@ function aplicarPermisos(){
   renderTabla();
   actualizarBotonMigrar();
   document.getElementById("btnTraerReg014").style.display = perm.administracion ? "" : "none";
-  document.getElementById("btnActualizarMaestro").style.display = perm.administracion ? "" : "none";
+  renderMaestroHoja(); // el botón de borrar lugares depende del permiso de administración
   if(perm.administracion) renderUsuarios();
 }
 
@@ -3838,16 +3869,20 @@ document.getElementById("btnAgregarUsuario").addEventListener("click", ()=>{
 });
 
 /* ============================================================
-   MAESTRO DE LUGARES (copia del maestro de REG-014 original)
+   MAESTRO DE LUGARES
    - Se guarda aparte del resto de los datos, en FB_PATH + "_maestros", para no
      sumarlo a cada guardado de la planilla. Se lee UNA vez al abrir (once, sin
-     listener) y queda en localStorage como respaldo.
-   - Si esa copia todavía no existe, se trae sola una única vez desde REG-014
-     (proyecto SGC-A, nodo /reg014/data/maestros, solo lectura). Después solo se
-     actualiza con el botón "Actualizar desde REG-014" (permiso administración).
+     listener ni polling) y queda en localStorage como respaldo.
+   - La primera vez (si la copia todavía no existe) se trae sola desde REG-014
+     (proyecto SGC-A, nodo /reg014/data/maestros, solo lectura). Después se
+     mantiene acá: se pueden agregar lugares, corregir nombre / dirección /
+     localidad / categoría y marcar la ubicación con el pin. Nada de esto
+     modifica REG-014.
+   - Cada cambio se guarda con una transacción de Firebase que lo aplica sobre
+     la versión del servidor, así dos personas editando a la vez no se pisan.
    - En Movimientos, al escribir en "Lugar" se muestran las coincidencias; al
-     elegir una se completan dirección y localidad (y sus coordenadas, si el
-     maestro ya las tenía verificadas, para que el km use ese punto).
+     elegir una se completan dirección y localidad (y su ubicación, si el lugar
+     la tiene guardada, para que el km use ese punto).
 ============================================================ */
 const MAESTRO_PATH = FB_PATH + "_maestros";
 const LS_MAESTRO_KEY = LS_KEY + "_maestros";
@@ -3864,6 +3899,7 @@ let MAESTRO = { lista: [], ts: 0 };   // lista plana: { id, cat, nombre, ubicaci
 let maestroSubActual = "salud";
 
 function normBusqueda(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9ñ]+/g," ").trim(); }
+function maestroRef(){ return getDbRef().root.child(MAESTRO_PATH.replace(/^\//,"")); }
 
 /* Convierte el nodo maestros de REG-014 a la lista plana de esta planilla. */
 function maestroDesdeReg014(maestros){
@@ -3890,8 +3926,17 @@ function maestroDesdeReg014(maestros){
   });
   return lista;
 }
+/* Los lugares recién agregados pueden no tener nombre todavía: se conservan
+   (por su id) para que no se pierdan mientras se completan. */
 function normalizarMaestro(v){
-  const lista = comoArray(v && v.lista).filter(x=> x && typeof x === "object" && x.nombre);
+  const lista = comoArray(v && v.lista)
+    .filter(x=> x && typeof x === "object" && (x.nombre || x.id))
+    .map(x=>{
+      x.id = x.id || uid();
+      x.nombre = String(x.nombre||"");
+      x.cat = MAESTRO_CAT_LABEL[x.cat] ? x.cat : "salud";
+      return x;
+    });
   return { lista, ts: (v && v.ts) || 0 };
 }
 
@@ -3907,6 +3952,7 @@ async function leerMaestroReg014(){
   }
 }
 
+/* Solo se usa la primera vez, cuando todavía no hay copia del maestro. */
 async function traerMaestroDeReg014(){
   const info = document.getElementById("maestroInfo");
   if(info) info.textContent = "Trayendo maestro de REG-014…";
@@ -3915,7 +3961,7 @@ async function traerMaestroDeReg014(){
   if(!lista.length) throw new Error("REG-014 no devolvió lugares en el maestro");
   MAESTRO = { lista, ts: Date.now() };
   lsSet(LS_MAESTRO_KEY, MAESTRO);
-  try{ await getDbRef().root.child(MAESTRO_PATH.replace(/^\//,"")).set(MAESTRO); }
+  try{ await maestroRef().set(MAESTRO); }
   catch(e){ console.warn("No se pudo guardar la copia del maestro en Firebase (queda en este dispositivo):", e); }
   renderMaestroHoja();
 }
@@ -3926,7 +3972,7 @@ async function cargarMaestros(){
   renderMaestroHoja();
   let remoto = null;
   try{
-    const snap = await getDbRef().root.child(MAESTRO_PATH.replace(/^\//,"")).once("value");
+    const snap = await maestroRef().once("value");
     remoto = snap.val();
   }catch(e){ console.warn("No se pudo leer el maestro:", e); }
   if(remoto && remoto.lista){
@@ -3945,10 +3991,75 @@ async function cargarMaestros(){
   }
 }
 
+/* Aplica un cambio al maestro: primero en pantalla y en este dispositivo, y
+   después en Firebase con una transacción sobre la versión del servidor.
+   "mutar" recibe la lista y la modifica por id (tiene que poder aplicarse
+   más de una vez sin duplicar nada). */
+function guardarMaestro(mutar){
+  mutar(MAESTRO.lista);
+  MAESTRO.ts = Date.now();
+  lsSet(LS_MAESTRO_KEY, MAESTRO);
+  renderMaestroSeguro();
+  setSyncStatus("Guardando…","");
+  const copiaLocal = JSON.parse(JSON.stringify(MAESTRO));
+  maestroRef().transaction(cur=>{
+    if(cur && cur.lista){
+      const base = normalizarMaestro(cur);
+      mutar(base.lista);
+      base.ts = Date.now();
+      return base;
+    }
+    return { lista: copiaLocal.lista, ts: Date.now() };
+  }).then(res=>{
+    const v = res && res.committed && res.snapshot ? res.snapshot.val() : null;
+    if(v){
+      MAESTRO = normalizarMaestro(v);
+      lsSet(LS_MAESTRO_KEY, MAESTRO);
+      renderMaestroSeguro();
+    }
+    setSyncStatus("Guardado "+horaAhora(),"sync-ok");
+    setTimeout(()=>{ setSyncStatus("En vivo","sync-ok"); }, 2000);
+  }).catch(err=>{
+    console.error("No se pudo guardar el maestro:", err);
+    setSyncStatus("Sin conexión","sync-error");
+  });
+}
+
+/* Re-render de la hoja Maestros que no corta lo que el usuario está escribiendo. */
+let _renderMaestroPendiente = false;
+function _editandoMaestro(){
+  const a = document.activeElement, cont = document.getElementById("tbodyMaestro");
+  return !!(a && cont && cont.contains(a) && ["INPUT","SELECT","TEXTAREA"].includes(a.tagName));
+}
+function renderMaestroSeguro(){
+  setTimeout(()=>{
+    if(_editandoMaestro()) _renderMaestroPendiente = true;
+    else renderMaestroHoja();
+  }, 0);
+}
+document.addEventListener("focusout", e=>{
+  if(!_renderMaestroPendiente) return;
+  const cont = document.getElementById("tbodyMaestro");
+  if(!cont || !cont.contains(e.target)) return;
+  setTimeout(()=>{
+    if(_renderMaestroPendiente && !_editandoMaestro()){
+      _renderMaestroPendiente = false;
+      renderMaestroHoja();
+    }
+  }, 80);
+});
+
 function maestroPorNombre(nombre){
   const n = normBusqueda(nombre);
   if(!n) return null;
   return MAESTRO.lista.find(m=> normBusqueda(m.nombre) === n) || null;
+}
+
+/* Texto con el que se ubica en el mapa un lugar del maestro: el mismo que va a
+   tener una fila de Movimientos que use ese lugar, así la ubicación marcada en
+   el maestro vale también para los km. */
+function textoConsultaMaestro(m){
+  return textoConsulta({ lugar: m.nombre, direccion: m.direccion || m.ubicacion || "", localidad: m.localidad || "" });
 }
 
 /* Completa la fila con los datos del maestro. pisar=true (elegido de la lista)
@@ -3960,7 +4071,7 @@ function aplicarMaestroAFila(f, m, pisar){
   if(m.lat != null && m.lng != null){
     const q = textoConsulta(f);
     const k = q ? geoKey(q) : null;
-    if(k && !DATA.geo[k]) DATA.geo[k] = { dir: q, lat: m.lat, lng: m.lng, manual: !!m.manual, resuelto: "Maestro REG-014" };
+    if(k && (!DATA.geo[k] || (m.manual && !DATA.geo[k].manual))) DATA.geo[k] = { dir: q, lat: m.lat, lng: m.lng, manual: !!m.manual, resuelto: "Maestro de lugares" };
   }
 }
 
@@ -3972,6 +4083,7 @@ function buscarEnMaestro(texto, max){
   const palabras = q.split(" ");
   const res = [];
   MAESTRO.lista.forEach(m=>{
+    if(!m.nombre) return;
     const nom = normBusqueda(m.nombre), dir = normBusqueda(m.ubicacion);
     const todo = nom + " " + dir;
     if(!palabras.every(p=> todo.includes(p))) return;
@@ -4088,7 +4200,24 @@ sugPanel.addEventListener("click", e=>{
 window.addEventListener("scroll", ()=>{ if(sugUI && !sugEligiendo) posicionarSugerencias(); }, true);
 window.addEventListener("resize", ()=>{ if(sugUI) posicionarSugerencias(); });
 
-/* ---------- Hoja Maestros (solo lectura) ---------- */
+/* ---------- Hoja Maestros (editable) ---------- */
+/* Estado del pin de un lugar del maestro: "manual" (verde) o normal. */
+function estadoGeoMaestro(m){
+  if(!textoConsultaMaestro(m)) return { cls:"", title:"Cargá el nombre o la dirección del lugar" };
+  if(m.lat != null && m.lng != null){
+    if(m.manual) return { cls:"manual", title:`Ubicación marcada a mano (${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}). Tocá para ajustarla.` };
+    return { cls:"", title:"Ubicación guardada. Tocá para ver o corregir en el mapa." };
+  }
+  return { cls:"", title:"Sin ubicación guardada: se busca sola por la dirección. Tocá para verla o marcarla a mano." };
+}
+function abrirAjusteUbicacionMaestro(m){
+  const texto = textoConsultaMaestro(m);
+  if(!texto){ alert("Primero cargá el nombre o la dirección del lugar."); return; }
+  const ini = (m.lat != null && m.lng != null) ? { lat: Number(m.lat), lng: Number(m.lng) } : null;
+  const sub = m.nombre && m.ubicacion ? `${m.nombre} — ${m.ubicacion}` : (m.nombre || texto);
+  abrirMapaUbicacion({ tipo:"maestro", id: m.id, texto }, sub, localidadPreferida({ localidad: m.localidad }), ini);
+}
+
 function renderMaestroHoja(){
   const tbody = document.getElementById("tbodyMaestro");
   if(!tbody) return;
@@ -4102,19 +4231,30 @@ function renderMaestroHoja(){
   const lista = q.trim()
     ? buscarEnMaestro(q, 1000)
     : MAESTRO.lista.filter(m=> m.cat === maestroSubActual).sort((a,b)=> a.nombre.localeCompare(b.nombre, "es"));
-  tbody.innerHTML = lista.length ? lista.map((m,i)=>`
-    <tr>
+  const esAdmin = !!(currentUser && permisosActuales().administracion);
+  tbody.innerHTML = lista.length ? lista.map((m,i)=>{
+    const st = estadoGeoMaestro(m);
+    const puedeBorrar = esAdmin || !m.nombre;
+    return `
+    <tr data-maestro-id="${escAttr(m.id)}">
       <td class="rownum">${i+1}</td>
-      <td style="font-weight:600;">${escHtml(m.nombre)}</td>
-      <td>${escHtml(m.direccion || m.ubicacion)}</td>
-      <td>${escHtml(m.localidad)}</td>
-      <td><span class="maestro-cat">${escHtml(MAESTRO_CAT_LABEL[m.cat]||"")}${m.cat==="proveedores" && m.tipo ? " · " + escHtml(MAESTRO_TIPO_LABEL[m.tipo]||m.tipo) : ""}</span></td>
-    </tr>`).join("")
-    : `<tr><td colspan="5" class="empty-hint">${MAESTRO.lista.length ? "Sin coincidencias." : "El maestro todavía no está cargado."}</td></tr>`;
+      <td><input type="text" data-mfield="nombre" value="${escAttr(m.nombre)}" placeholder="Nombre del lugar" style="font-weight:600;"></td>
+      <td><div class="dir-cell"><input type="text" data-mfield="direccion" value="${escAttr(m.direccion || m.ubicacion || "")}" placeholder="Calle y altura"><button type="button" class="geo-btn no-print ${st.cls}" data-maction="ubicacion" title="${escAttr(st.title)}">${ICON_MAPA}</button></div></td>
+      <td><input type="text" data-mfield="localidad" value="${escAttr(m.localidad||"")}" placeholder="Ej: CABA"></td>
+      <td>
+        <div class="gasto-cell">
+          <select data-mfield="cat">${MAESTRO_CATS.map(c=>`<option value="${c.key}" ${m.cat===c.key?"selected":""}>${c.label}</option>`).join("")}</select>
+          ${m.cat === "proveedores" ? `<select data-mfield="tipo">${Object.entries(MAESTRO_TIPO_LABEL).map(([k,l])=>`<option value="${k}" ${(m.tipo||"fabrica")===k?"selected":""}>${l}</option>`).join("")}</select>` : ""}
+        </div>
+      </td>
+      <td class="no-print" style="text-align:center;">${puedeBorrar ? `<button type="button" class="btn-del-row" data-maction="borrar" title="Eliminar lugar">×</button>` : ""}</td>
+    </tr>`;
+  }).join("")
+    : `<tr><td colspan="6" class="empty-hint">${MAESTRO.lista.length ? (q.trim() ? "Sin coincidencias." : "Sin lugares en esta categoría. Usá \"+ Agregar lugar\".") : "El maestro todavía no está cargado."}</td></tr>`;
   const info = document.getElementById("maestroInfo");
   if(MAESTRO.ts){
     const d = new Date(MAESTRO.ts);
-    info.textContent = `${MAESTRO.lista.length} lugares · copiado de REG-014 el ${d.toLocaleString("es-AR",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"})}`;
+    info.textContent = `${MAESTRO.lista.length} lugares · actualizado el ${d.toLocaleString("es-AR",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"})}`;
   }
 }
 document.getElementById("maestroBuscar").addEventListener("input", renderMaestroHoja);
@@ -4125,13 +4265,79 @@ document.getElementById("maestroSubtabs").addEventListener("click", e=>{
   document.getElementById("maestroBuscar").value = "";
   renderMaestroHoja();
 });
-document.getElementById("btnActualizarMaestro").addEventListener("click", async (e)=>{
-  const btn = e.currentTarget;
-  if(!confirm("¿Volver a copiar el maestro desde REG-014? Reemplaza la copia actual (no modifica REG-014 ni los movimientos ya cargados).")) return;
-  btn.disabled = true;
-  try{ await traerMaestroDeReg014(); }
-  catch(err){ alert("No se pudo traer el maestro de REG-014: " + (err && err.message ? err.message : err)); renderMaestroHoja(); }
-  finally{ btn.disabled = false; }
+
+document.getElementById("btnAgregarLugar").addEventListener("click", ()=>{
+  const cat = MAESTRO_CAT_LABEL[maestroSubActual] ? maestroSubActual : "salud";
+  document.getElementById("maestroBuscar").value = "";
+  const n = {
+    id: uid(), cat, nombre:"", ubicacion:"", direccion:"", localidad:"",
+    tipo: cat === "proveedores" ? "fabrica" : "", manual:false,
+    _cargadoPor: currentUser, _cargadoTs: Date.now()
+  };
+  guardarMaestro(lista=>{ if(!lista.some(x=> x.id === n.id)) lista.push({ ...n }); });
+  renderMaestroHoja();
+  const inp = document.querySelector(`#tbodyMaestro tr[data-maestro-id="${n.id}"] input[data-mfield="nombre"]`);
+  if(inp){
+    inp.closest("tr").scrollIntoView({ block:"nearest" });
+    if(window.innerWidth > 720) inp.focus();
+  }
+});
+
+const tbodyMaestro = document.getElementById("tbodyMaestro");
+tbodyMaestro.addEventListener("change", e=>{
+  const campo = e.target.getAttribute("data-mfield");
+  if(!campo) return;
+  const tr = e.target.closest("tr[data-maestro-id]");
+  if(!tr) return;
+  const id = tr.getAttribute("data-maestro-id");
+  const m = MAESTRO.lista.find(x=> x.id === id);
+  if(!m) return;
+  const val = e.target.value.trim();
+  const cambios = { _cargadoPor: currentUser, _cargadoTs: Date.now() };
+
+  if(campo === "nombre"){
+    if(val === m.nombre) return;
+    if(!val){ alert("El nombre no puede quedar vacío."); e.target.value = m.nombre; return; }
+    const otro = MAESTRO.lista.find(x=> x.id !== id && normBusqueda(x.nombre) === normBusqueda(val));
+    if(otro){ alert(`Ya existe "${otro.nombre}" en ${MAESTRO_CAT_LABEL[otro.cat] || "el maestro"}.`); e.target.value = m.nombre; return; }
+    cambios.nombre = val;
+  } else if(campo === "direccion" || campo === "localidad"){
+    const dir = campo === "direccion" ? val : (m.direccion || m.ubicacion || "");
+    const loc = campo === "localidad" ? val : (m.localidad || "");
+    cambios.direccion = dir;
+    cambios.localidad = loc;
+    cambios.ubicacion = [dir, loc].filter(Boolean).join(", ");
+    if(!m.manual){ cambios.lat = null; cambios.lng = null; } // la ubicación automática ya no corresponde
+  } else if(campo === "cat"){
+    cambios.cat = val;
+    cambios.tipo = val === "proveedores" ? (m.tipo || "fabrica") : "";
+    if(!document.getElementById("maestroBuscar").value.trim()) maestroSubActual = val; // seguir viendo el lugar
+  } else if(campo === "tipo"){
+    cambios.tipo = val;
+  } else return;
+
+  guardarMaestro(lista=>{
+    const x = lista.find(i=> i.id === id);
+    if(x) Object.assign(x, cambios);
+  });
+  if(campo === "cat") renderMaestroHoja();
+});
+tbodyMaestro.addEventListener("click", e=>{
+  const btn = e.target.closest("[data-maction]");
+  if(!btn) return;
+  const tr = btn.closest("tr[data-maestro-id]");
+  const id = tr && tr.getAttribute("data-maestro-id");
+  const m = MAESTRO.lista.find(x=> x.id === id);
+  if(!m) return;
+  const accion = btn.getAttribute("data-maction");
+  if(accion === "ubicacion"){ abrirAjusteUbicacionMaestro(m); return; }
+  if(accion === "borrar"){
+    if(m.nombre && !confirm(`¿Eliminar "${m.nombre}" del maestro? Los movimientos ya cargados no cambian.`)) return;
+    guardarMaestro(lista=>{
+      const i = lista.findIndex(x=> x.id === id);
+      if(i >= 0) lista.splice(i, 1);
+    });
+  }
 });
 
 /* ============================================================
