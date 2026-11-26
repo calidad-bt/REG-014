@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>REG-014 · Prueba Logística</title>
+<title>REG-014 · Logistica Transporte</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -195,8 +195,6 @@ select{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M0 0l4.5 6L9 0z' fill='%235A6470'/%3E%3C/svg%3E");
   background-repeat:no-repeat; background-position:right 6px center; padding-right:22px;
 }
-/* TIPO (Proveedor Fábrica / Proveedor CX / Cliente) — select con color por categoría */
-}
 textarea.cta{resize:none; overflow:hidden; min-height:36px; font-family:var(--font);}
 
 /* ---------- BADGES / CHIPS ---------- */
@@ -310,6 +308,39 @@ textarea.cta{resize:none; overflow:hidden; min-height:36px; font-family:var(--fo
 .pagos-resumen .kpi-card{min-width:140px; padding:9px 12px;}
 .pagos-resumen .kpi-value{font-size:17px;}
 .pagos-continua{display:block; font-size:10px; font-weight:400; color:var(--text-3); font-family:var(--mono);}
+
+/* ---------- PAGOS: CIERRE DE MES ---------- */
+.cierre-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+.cierre-bar .sp{flex:1;}
+.cierre-bar .btn{height:28px;}
+.b-err{background:var(--err-bg); color:var(--err-text); border:1px solid var(--err-bd);}
+.cierre-info{font-family:var(--mono); font-size:11px; color:var(--text-3);}
+.cierre-aviso{font-size:11px; color:var(--warn-text); background:var(--warn-bg); border:1px solid var(--warn-bd); border-radius:var(--radius); padding:6px 10px; margin-bottom:14px;}
+input:disabled{color:var(--text-2) !important; background:transparent !important; border-color:transparent !important; cursor:not-allowed;}
+.pagos-param input:disabled{background:var(--bg) !important; border-color:var(--border) !important;}
+.clave-box{max-width:320px;}
+.clave-box .cuerpo{padding:16px;}
+.clave-box input[type=password]{width:100%; border:1px solid var(--border); border-radius:var(--radius); padding:8px 10px; font-size:13px; font-family:var(--font); margin-top:6px;}
+.clave-box input[type=password]:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 2px rgba(14,107,138,.08);}
+
+/* ---------- GASTOS POR TIPO ---------- */
+.gtipo-pct{display:flex; align-items:center; gap:8px;}
+.gtipo-bar{flex:1; height:6px; background:var(--bg); border-radius:3px; overflow:hidden; min-width:60px;}
+.gtipo-bar span{display:block; height:100%; background:var(--accent);}
+
+/* ---------- RESUMEN IMPRIMIBLE ---------- */
+#resumenImprimible{display:none;}
+.res-tabla td, .res-tabla th{font-size:11px; padding:5px 7px;}
+.res-tabla td.num, .res-tabla th.num{text-align:right; font-family:var(--mono);}
+.res-tabla tr.total td{font-weight:700; background:var(--accent-l); border-top:1px solid var(--border-d);}
+.res-datos{display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:16px;}
+.res-datos > div{padding:6px 10px; border-right:1px solid var(--border);}
+.res-datos > div:last-child{border-right:none;}
+.res-datos .meta-label{margin-bottom:2px;}
+.res-datos .v{font-family:var(--mono); font-size:12px; font-weight:600;}
+.res-bloque{margin-bottom:16px; break-inside:avoid;}
+.res-firmas{display:grid; grid-template-columns:1fr 1fr; gap:60px; margin-top:50px;}
+.res-firmas div{border-top:1px solid var(--text); padding-top:5px; font-size:11px; color:var(--text-2); text-align:center;}
 
 /* ---------- KPIs AGRUPADOS ---------- */
 .kpi-grupo{margin-bottom:14px;}
@@ -508,6 +539,9 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
   .mov-table-scroll{ overflow:visible; }
   table.mov-table{ min-width:0; }
   *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body.print-resumen .layout{ display:none !important; }
+  body.print-resumen #resumenImprimible{ display:block !important; }
+  body.print-resumen .card{ border:1px solid var(--border); }
 }
 
 </style>
@@ -519,7 +553,7 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
   <div class="login-box">
     <div class="login-logo">BT</div>
     <div class="login-title">SGC · REG-014</div>
-    <div class="login-subtitle">Prueba Logística</div>
+    <div class="login-subtitle">Logistica Transporte</div>
 
     <label class="login-label">Usuario</label>
     <select id="loginUser"></select>
@@ -563,7 +597,7 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
       <div class="doc-header">
         <div class="doc-logo">BT</div>
         <div class="doc-title-col">
-          <div class="doc-title">Prueba Logística</div>
+          <div class="doc-title">Logistica Transporte</div>
           <div class="doc-subtitle">Logística — Vehículos y Traslados</div>
         </div>
         <div class="doc-meta">
@@ -595,28 +629,6 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
         <div class="persona-switch no-print" id="movPersonaSwitch">
           <button class="persona-btn" data-persona="leo">Leo</button>
           <button class="persona-btn" data-persona="tito">Tito</button>
-        </div>
-
-        <div class="section-title">Indicadores</div>
-        <div id="kpiRow">
-          <div class="kpi-grupo">
-            <div class="kpi-grupo-tit">Viajes</div>
-            <div class="kpi-row">
-              <div class="kpi-card"><div class="kpi-label">Viajes totales</div><div class="kpi-value" id="kpiViajes">0</div><div class="kpi-sub" id="kpiViajesSub"></div></div>
-              <div class="kpi-card"><div class="kpi-label">Prom. por día</div><div class="kpi-value" id="kpiViajesDia">0</div><div class="kpi-sub" id="kpiViajesDiaSub"></div></div>
-              <div class="kpi-card"><div class="kpi-label">Viajes del mes</div><div class="kpi-value" id="kpiViajesMes">0</div><div class="kpi-sub" id="kpiViajesMesSub"></div></div>
-              <div class="kpi-card"><div class="kpi-label">Prom. por mes</div><div class="kpi-value" id="kpiViajesPromMes">0</div><div class="kpi-sub" id="kpiViajesPromMesSub"></div></div>
-            </div>
-          </div>
-          <div class="kpi-grupo" style="margin-bottom:20px;">
-            <div class="kpi-grupo-tit">Km recorridos</div>
-            <div class="kpi-row">
-              <div class="kpi-card"><div class="kpi-label">Km totales</div><div class="kpi-value" id="kpiKm">0</div><div class="kpi-sub" id="kpiKmSub"></div></div>
-              <div class="kpi-card"><div class="kpi-label">Prom. por día</div><div class="kpi-value" id="kpiKmDia">0</div><div class="kpi-sub" id="kpiKmDiaSub"></div></div>
-              <div class="kpi-card"><div class="kpi-label">Km del mes</div><div class="kpi-value" id="kpiKmMes">0</div><div class="kpi-sub" id="kpiKmMesSub"></div></div>
-              <div class="kpi-card"><div class="kpi-label">Prom. por mes</div><div class="kpi-value" id="kpiKmPromMes">0</div><div class="kpi-sub" id="kpiKmPromMesSub"></div></div>
-            </div>
-          </div>
         </div>
 
         <div class="section-title">Movimientos Diarios</div>
@@ -684,6 +696,32 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
 
           <div class="pagos-meses no-print" id="pagosMeses"></div>
 
+          <div class="cierre-bar no-print" id="cierreBar"></div>
+          <div class="cierre-aviso no-print" id="cierreAviso" style="display:none;"></div>
+
+        <div class="section-title">Indicadores · <span id="kpiMesTit" style="margin-left:4px;"></span></div>
+        <div id="kpiRow">
+          <div class="kpi-grupo">
+            <div class="kpi-grupo-tit">Viajes</div>
+            <div class="kpi-row">
+              <div class="kpi-card"><div class="kpi-label">Viajes totales</div><div class="kpi-value" id="kpiViajes">0</div><div class="kpi-sub" id="kpiViajesSub"></div></div>
+              <div class="kpi-card"><div class="kpi-label">Prom. viajes por día</div><div class="kpi-value" id="kpiViajesDia">0</div><div class="kpi-sub" id="kpiViajesDiaSub"></div></div>
+              <div class="kpi-card"><div class="kpi-label">Viajes del mes</div><div class="kpi-value" id="kpiViajesMes">0</div><div class="kpi-sub" id="kpiViajesMesSub"></div></div>
+              <div class="kpi-card"><div class="kpi-label">Prom. viajes por mes</div><div class="kpi-value" id="kpiViajesPromMes">0</div><div class="kpi-sub" id="kpiViajesPromMesSub"></div></div>
+            </div>
+          </div>
+          <div class="kpi-grupo" style="margin-bottom:18px;">
+            <div class="kpi-grupo-tit">Km recorridos</div>
+            <div class="kpi-row">
+              <div class="kpi-card"><div class="kpi-label">Km totales</div><div class="kpi-value" id="kpiKm">0</div><div class="kpi-sub" id="kpiKmSub"></div></div>
+              <div class="kpi-card"><div class="kpi-label">Prom. km por día</div><div class="kpi-value" id="kpiKmDia">0</div><div class="kpi-sub" id="kpiKmDiaSub"></div></div>
+              <div class="kpi-card"><div class="kpi-label">Km del mes</div><div class="kpi-value" id="kpiKmMes">0</div><div class="kpi-sub" id="kpiKmMesSub"></div></div>
+              <div class="kpi-card"><div class="kpi-label">Prom. km por mes</div><div class="kpi-value" id="kpiKmPromMes">0</div><div class="kpi-sub" id="kpiKmPromMesSub"></div></div>
+            </div>
+          </div>
+        </div>
+
+
           <div class="pagos-seg no-print" id="pagosSubTabs">
             <button data-sub="recorridos">Gastos recorridos</button>
             <button data-sub="extras">Gastos extras</button>
@@ -749,6 +787,13 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
                   </tr>
                 </thead>
                 <tbody id="tbodyPagosExtras"></tbody>
+              </table>
+            </div>
+            <div class="section-title" style="margin-top:22px;">Gastos del mes por tipo</div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Tipo de gasto</th><th style="width:90px;">Cantidad</th><th style="width:140px;">Monto</th><th style="width:220px;">% del mes</th></tr></thead>
+                <tbody id="tbodyGastosTipo"></tbody>
               </table>
             </div>
           </div>
@@ -823,6 +868,29 @@ table.mov-table tr.dia-inicio td{border-top:1px solid var(--border-d);}
 </div>
 
 </div><!-- /#appRoot -->
+
+<div id="resumenImprimible"></div>
+
+<div class="ruta-modal-overlay no-print" id="claveModalOverlay">
+  <div class="ruta-modal clave-box">
+    <div class="ruta-modal-head">
+      <div>
+        <div class="titulo" id="claveModalTitulo">Habilitar edición</div>
+        <div class="sub" id="claveModalSub"></div>
+      </div>
+      <button class="ruta-modal-close" id="claveModalClose" type="button">×</button>
+    </div>
+    <div class="cuerpo">
+      <label class="meta-label" for="claveModalInput">Contraseña</label>
+      <input type="password" id="claveModalInput" autocomplete="off">
+      <div class="login-error" id="claveModalError" style="margin:8px 0 0;">Contraseña incorrecta.</div>
+    </div>
+    <div class="ruta-modal-foot" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-light" id="claveModalCancelar">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="claveModalOk">Aceptar</button>
+    </div>
+  </div>
+</div>
 
 <div class="ruta-modal-overlay no-print" id="rutaModalOverlay">
   <div class="ruta-modal">
@@ -1068,6 +1136,7 @@ function normalizeData(d){
     d.pagos[p].dias = (d.pagos[p].dias && typeof d.pagos[p].dias === "object") ? d.pagos[p].dias : {};
     d.pagos[p].semanas = (d.pagos[p].semanas && typeof d.pagos[p].semanas === "object") ? d.pagos[p].semanas : {};
     d.pagos[p].meses = (d.pagos[p].meses && typeof d.pagos[p].meses === "object") ? d.pagos[p].meses : {};
+    d.pagos[p].cierres = (d.pagos[p].cierres && typeof d.pagos[p].cierres === "object") ? d.pagos[p].cierres : {};
     /* Compatibilidad: antes los costos se cargaban por día (pagos.<p>.dias["dAAAAMMDD"]).
        Un mes que todavía no tiene costos propios toma, para cada costo, el del último
        día de ese mes que lo tenga cargado. Los costos por día viejos no se borran. */
@@ -2125,7 +2194,6 @@ function renderTabla(){
   info.innerHTML = hayFiltros()
     ? `<span>Mostrando ${visibles.length} de ${todas.length} filas (con filtros). Para reordenar el recorrido, quitá los filtros.</span><button type="button" class="btn btn-light" id="btnLimpiarFiltros">Quitar todos los filtros</button>`
     : "";
-  renderKPIs(visibles);
 }
 
 function renderFila(f, pos){
@@ -2193,40 +2261,6 @@ function mesDeFecha(fecha){
 function mesLabel(ym){
   const m = (ym||"").match(/^(\d{4})-(\d{2})$/);
   return m ? `${MESES_TITULO[Number(m[2])-1]} ${m[1]}` : ym;
-}
-/* KPIs sobre las filas visibles (respetan los filtros de la planilla).
-   "del mes" = el mes más reciente con viajes cargados. */
-function renderKPIs(filas){
-  const dias = new Set(filas.map(f=> parseDiaKey(f.fecha)).filter(Boolean));
-  const meses = new Set(filas.map(f=> mesDeFecha(f.fecha)).filter(Boolean));
-  const nDias = dias.size, nMeses = meses.size;
-  const ultimoMes = [...meses].sort().pop() || "";
-  const delMes = filas.filter(f=> mesDeFecha(f.fecha) === ultimoMes);
-  const km = lista=> lista.reduce((a,f)=> a + (Number(f.km)||0), 0);
-  const totalViajes = filas.length, totalKm = km(filas);
-  const suf = hayFiltros() ? " · filtrado" : "";
-  const set = (id, txt)=>{ document.getElementById(id).textContent = txt; };
-  const sDias = `${nDias} día${nDias===1?"":"s"} con viajes`;
-  const sMeses = `${nMeses} mes${nMeses===1?"":"es"} con viajes`;
-  const sMes = ultimoMes ? mesLabel(ultimoMes) : "—";
-
-  set("kpiViajes", totalViajes);
-  set("kpiViajesSub", sDias + suf);
-  set("kpiViajesDia", (nDias ? totalViajes/nDias : 0).toFixed(1));
-  set("kpiViajesDiaSub", `total ÷ ${nDias} día${nDias===1?"":"s"}` + suf);
-  set("kpiViajesMes", delMes.length);
-  set("kpiViajesMesSub", sMes + suf);
-  set("kpiViajesPromMes", (nMeses ? totalViajes/nMeses : 0).toFixed(1));
-  set("kpiViajesPromMesSub", `total ÷ ${sMeses}` + suf);
-
-  set("kpiKm", totalKm.toFixed(1) + " km");
-  set("kpiKmSub", sDias + suf);
-  set("kpiKmDia", (nDias ? totalKm/nDias : 0).toFixed(1) + " km");
-  set("kpiKmDiaSub", `total ÷ ${nDias} día${nDias===1?"":"s"}` + suf);
-  set("kpiKmMes", km(delMes).toFixed(1) + " km");
-  set("kpiKmMesSub", sMes + suf);
-  set("kpiKmPromMes", (nMeses ? totalKm/nMeses : 0).toFixed(1) + " km");
-  set("kpiKmPromMesSub", `total ÷ ${sMeses}` + suf);
 }
 
 /* ============================================================
@@ -2507,7 +2541,6 @@ movTbody.addEventListener("change", e=>{
     f.gastoMonto = n || "";
     e.target.value = n ? formatMonto(n) : "";
     marcarCarga(f);
-    renderKPIs(filasOrdenadas().filter(x=> pasaFiltros(x)));
     persistir(); return;
   }
 });
@@ -3479,10 +3512,13 @@ function renderPagos(){
   renderPagosPersonaSwitch();
   const filas = obtenerFilasPagos();
   renderPagosMeses(filas);
+  renderCierreBar(filas);
+  renderKPIsPagos();
   renderPagosSubSwitch();
   renderPagosCostosMes();
   renderPagosRecorridos(filas);
   renderPagosExtras(filas);
+  renderGastosPorTipo();
 }
 
 /* Subhojas por mes: se arman solas con los meses que tienen días cargados en
@@ -3545,6 +3581,7 @@ function renderPagosCostosMes(){
   [["costoKm","pagosCostoKm","pagosCostoKmHint"],["costoHsExtra","pagosCostoHs","pagosCostoHsHint"]].forEach(([campo, idIn, idHint])=>{
     const c = costoMes(pagosPersonaActual, ym, campo);
     const inp = document.getElementById(idIn);
+    inp.disabled = mesBloqueado();
     if(inp !== document.activeElement) inp.value = c.valor ? formatMonto(c.valor) : "";
     document.getElementById(idHint).textContent = c.heredadoDe ? `tomado de ${mesLabel(c.heredadoDe)}` : "";
   });
@@ -3565,6 +3602,7 @@ function renderPagosCostosMes(){
     inp.value = n === 0 ? "" : String(n).replace(".", ",");
   });
   inp.addEventListener("change", ()=>{
+    if(mesBloqueado()){ renderPagos(); return; }
     const campo = id === "pagosCostoKm" ? "costoKm" : "costoHsExtra";
     const meses = DATA.pagos[pagosPersonaActual].meses;
     if(!meses[pagosMesActual]) meses[pagosMesActual] = {};
@@ -3625,8 +3663,8 @@ function calcularSemanasPagos(filas, debeFn, pagoField){
 
 /* Resumen del mes: lo generado por los días del mes, lo pagado en las semanas
    que cierran en el mes y el saldo acumulado al final del mes. */
-function resumenMes(filas, calc, valorFn){
-  const ym = pagosMesActual;
+function resumenMes(filas, calc, valorFn, ymParam){
+  const ym = ymParam || pagosMesActual;
   const delMes = filas.filter(f=> f.mes === ym);
   const generado = delMes.reduce((a,f)=> a + valorFn(f), 0);
   let pagado = 0, saldoFinal = null, saldoInicio = null;
@@ -3677,7 +3715,7 @@ function filasTablaPagos(delMes, calc, pagoField, prefijo, etiqueta, cols, celda
     const sigue = !esUltimoDia && ultimoDelMesPorSemana[f.weekKey] === f.dia.id && s.mesCierre !== f.mes;
     const continua = sigue ? `<span class="pagos-continua">la semana cierra en ${mesLabel(s.mesCierre)}</span>` : "";
     const pagoCell = esUltimoDia
-      ? `<span class="gasto-amt">$<input type="text" style="width:90px;" data-semana="${f.weekKey}" data-field="${pagoField}" value="${s.pago?formatMonto(s.pago):""}" placeholder="0,00" inputmode="decimal">${badgeCarga(s.semanaObj, prefijo, etiqueta)}</span>`
+      ? `<span class="gasto-amt">$<input type="text" style="width:90px;" data-semana="${f.weekKey}" data-field="${pagoField}" value="${s.pago?formatMonto(s.pago):""}" placeholder="0,00" inputmode="decimal" ${semanaBloqueada(s)?"disabled":""}>${badgeCarga(s.semanaObj, prefijo, etiqueta)}</span>`
       : "-";
     return `
       <tr class="${esUltimoDia?'pagos-week-final':''}" data-dia-id="${f.dia.id}">
@@ -3726,6 +3764,7 @@ function renderPagosExtras(filas){
     const field = e.target.getAttribute("data-field");
     if(field !== "pagoKm" && field !== "pagoExtra") return;
     const wk = e.target.getAttribute("data-semana");
+    if(e.target.disabled) return;
     const sem = DATA.pagos[pagosPersonaActual].semanas;
     if(!sem[wk]) sem[wk] = {};
     sem[wk][field] = parseMonto(e.target.value);
@@ -3734,6 +3773,351 @@ function renderPagosExtras(filas){
     persistir();
   });
 });
+
+
+/* ============================================================
+   VIAJES: el primer lugar de cada día es el punto de partida (no es un viaje).
+   Viajes = lugares visitados después del inicio.
+============================================================ */
+function viajesDePersona(persona){
+  const porFecha = {};
+  DATA.movs[persona].filas.forEach(f=>{
+    if(!parseDiaKey(f.fecha)) return;
+    (porFecha[f.fecha] = porFecha[f.fecha] || []).push(f);
+  });
+  const out = [];
+  Object.keys(porFecha).forEach(fecha=>{
+    filasDelDia(persona, fecha).slice(1).forEach(f=> out.push(f));
+  });
+  return out;
+}
+
+/* KPIs de la hoja Pagos (persona elegida). "Del mes" = mes elegido en Pagos. */
+function renderKPIsPagos(){
+  const persona = pagosPersonaActual, ym = pagosMesActual;
+  const viajes = viajesDePersona(persona);
+  const todas = DATA.movs[persona].filas.filter(f=> parseDiaKey(f.fecha));
+  const dias = new Set(viajes.map(f=> f.fecha));
+  const meses = new Set(viajes.map(f=> mesDeFecha(f.fecha)));
+  const nDias = dias.size, nMeses = meses.size;
+  const totalViajes = viajes.length;
+  const kmDe = lista=> lista.reduce((a,f)=> a + (Number(f.km)||0), 0);
+  const totalKm = kmDe(todas);
+  const viajesMes = viajes.filter(f=> mesDeFecha(f.fecha) === ym);
+  const kmMes = kmDe(todas.filter(f=> mesDeFecha(f.fecha) === ym));
+  const diasMes = new Set(viajesMes.map(f=> f.fecha)).size;
+  const set = (id, txt)=>{ document.getElementById(id).textContent = txt; };
+  const pl = (n, s1, s2)=> `${n} ${n===1?s1:s2}`;
+  set("kpiMesTit", `${PERSONA_NOMBRE[persona]} · ${mesLabel(ym)}`);
+
+  set("kpiViajes", totalViajes);
+  set("kpiViajesSub", "sin contar el punto de inicio del día");
+  set("kpiViajesDia", (nDias ? totalViajes/nDias : 0).toFixed(1));
+  set("kpiViajesDiaSub", `total ÷ ${pl(nDias,"día","días")} con viajes`);
+  set("kpiViajesMes", viajesMes.length);
+  set("kpiViajesMesSub", `${mesLabel(ym)} · ${pl(diasMes,"día","días")}`);
+  set("kpiViajesPromMes", (nMeses ? totalViajes/nMeses : 0).toFixed(1));
+  set("kpiViajesPromMesSub", `total ÷ ${pl(nMeses,"mes","meses")} con viajes`);
+
+  set("kpiKm", totalKm.toFixed(1) + " km");
+  set("kpiKmSub", "todo lo cargado en Movimientos");
+  set("kpiKmDia", (nDias ? totalKm/nDias : 0).toFixed(1) + " km");
+  set("kpiKmDiaSub", `total ÷ ${pl(nDias,"día","días")} con viajes`);
+  set("kpiKmMes", kmMes.toFixed(1) + " km");
+  set("kpiKmMesSub", mesLabel(ym));
+  set("kpiKmPromMes", (nMeses ? totalKm/nMeses : 0).toFixed(1) + " km");
+  set("kpiKmPromMesSub", `total ÷ ${pl(nMeses,"mes","meses")} con viajes`);
+}
+
+/* ============================================================
+   CIERRE DE MES
+   Un mes cerrado queda bloqueado (costos del mes y pagos de las semanas que
+   cierran en ese mes). Para editarlo hay que habilitar la edición con la
+   contraseña; queda habilitado solo en esta sesión, hasta volver a bloquearlo.
+   Al cerrar se guardan los costos del mes (aunque fueran heredados) y una foto
+   de los totales, para avisar si después cambia algo en Movimientos.
+   OJO: es una barrera del lado del cliente, como el resto de las claves.
+============================================================ */
+const CLAVE_CIERRE = "2026";
+const mesesDesbloqueados = new Set(); // "persona|aaaa-mm", solo en esta sesión
+function cierreMes(persona, ym){ return (DATA.pagos[persona].cierres || {})[ym] || null; }
+function mesBloqueado(persona, ym){
+  persona = persona || pagosPersonaActual; ym = ym || pagosMesActual;
+  return !!cierreMes(persona, ym) && !mesesDesbloqueados.has(persona + "|" + ym);
+}
+function semanaBloqueada(s){ return mesBloqueado(pagosPersonaActual, s.mesCierre); }
+
+function fotoMes(filas, ym){
+  const rec = calcularSemanasPagos(filas, f => f.valorKm + f.valorHsExtra, "pagoKm");
+  const ext = calcularSemanasPagos(filas, f => f.gastoTotal, "pagoExtra");
+  const rr = resumenMes(filas, rec, f=> f.valorKm + f.valorHsExtra, ym);
+  const re = resumenMes(filas, ext, f=> f.gastoTotal, ym);
+  const r2 = n=> Math.round(n*100)/100;
+  return {
+    km: r2(rr.delMes.reduce((a,f)=> a + f.kmTotal, 0)),
+    hs: r2(rr.delMes.reduce((a,f)=> a + f.horasExtra, 0)),
+    recorridos: r2(rr.generado), extras: r2(re.generado),
+    saldoRec: r2(rr.saldoFinal), saldoExt: r2(re.saldoFinal)
+  };
+}
+
+function renderCierreBar(filas){
+  const bar = document.getElementById("cierreBar");
+  const aviso = document.getElementById("cierreAviso");
+  const ym = pagosMesActual, c = cierreMes(pagosPersonaActual, ym);
+  const bloqueado = mesBloqueado();
+  let html = "";
+  if(!c){
+    html = `<span class="badge b-info">Mes abierto</span>
+      <button type="button" class="btn btn-warn" data-cierre="cerrar">Cerrar mes</button>`;
+  } else {
+    const fecha = c._cargadoTs ? new Date(c._cargadoTs).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
+    html = (bloqueado
+        ? `<span class="badge b-ok">Mes cerrado</span>
+           <button type="button" class="btn btn-light" data-cierre="habilitar">Habilitar edición</button>`
+        : `<span class="badge b-warn">Mes cerrado · edición habilitada</span>
+           <button type="button" class="btn btn-ok" data-cierre="bloquear">Volver a bloquear</button>
+           <button type="button" class="btn btn-danger" data-cierre="reabrir">Reabrir mes</button>`)
+      + `<span class="cierre-info">cerrado${c._cargadoPor?" por "+escHtml(c._cargadoPor):""}${fecha?" · "+fecha:""}</span>`;
+  }
+  html += `<span class="sp"></span><button type="button" class="btn btn-primary" data-cierre="resumen">Imprimir resumen del mes</button>`;
+  bar.innerHTML = html;
+
+  /* Aviso si Movimientos cambió después del cierre */
+  aviso.style.display = "none";
+  if(c && c.foto){
+    const ahora = fotoMes(filas, ym), f = c.foto, dif = [];
+    if(Math.abs(ahora.km - f.km) > 0.05) dif.push(`km ${f.km.toFixed(1)} → ${ahora.km.toFixed(1)}`);
+    if(Math.abs(ahora.hs - f.hs) > 0.005) dif.push(`horas extra ${f.hs.toFixed(2)} → ${ahora.hs.toFixed(2)}`);
+    if(Math.abs(ahora.recorridos - f.recorridos) > 0.005) dif.push(`recorridos ${formatARS(f.recorridos)} → ${formatARS(ahora.recorridos)}`);
+    if(Math.abs(ahora.extras - f.extras) > 0.005) dif.push(`extras ${formatARS(f.extras)} → ${formatARS(ahora.extras)}`);
+    if(dif.length){
+      aviso.style.display = "";
+      aviso.textContent = `⚠️ Después del cierre cambiaron datos de este mes en Movimientos: ${dif.join(" · ")}. Revisá si hace falta reabrir el mes.`;
+    }
+  }
+}
+
+/* Modal de contraseña */
+let claveCallback = null;
+function pedirClave(titulo, sub, cb){
+  claveCallback = cb;
+  document.getElementById("claveModalTitulo").textContent = titulo;
+  document.getElementById("claveModalSub").textContent = sub || "";
+  document.getElementById("claveModalInput").value = "";
+  document.getElementById("claveModalError").classList.remove("show");
+  document.getElementById("claveModalOverlay").classList.add("abierto");
+  setTimeout(()=> document.getElementById("claveModalInput").focus(), 30);
+}
+function cerrarClaveModal(){ document.getElementById("claveModalOverlay").classList.remove("abierto"); claveCallback = null; }
+function aceptarClave(){
+  if(document.getElementById("claveModalInput").value !== CLAVE_CIERRE){
+    document.getElementById("claveModalError").classList.add("show");
+    return;
+  }
+  const cb = claveCallback;
+  cerrarClaveModal();
+  if(cb) cb();
+}
+document.getElementById("claveModalOk").addEventListener("click", aceptarClave);
+document.getElementById("claveModalCancelar").addEventListener("click", cerrarClaveModal);
+document.getElementById("claveModalClose").addEventListener("click", cerrarClaveModal);
+document.getElementById("claveModalInput").addEventListener("keydown", e=>{
+  if(e.key === "Enter") aceptarClave();
+  if(e.key === "Escape") cerrarClaveModal();
+});
+
+document.getElementById("cierreBar").addEventListener("click", e=>{
+  const btn = e.target.closest("[data-cierre]");
+  if(!btn) return;
+  const accion = btn.getAttribute("data-cierre");
+  const persona = pagosPersonaActual, ym = pagosMesActual, clave = persona + "|" + ym;
+  const nombre = `${PERSONA_NOMBRE[persona]} · ${mesLabel(ym)}`;
+  if(accion === "resumen"){ imprimirResumenMes(); return; }
+  if(accion === "cerrar"){
+    if(!confirm(`¿Cerrar ${nombre}? Quedan bloqueados los costos del mes y los pagos de sus semanas. Para editarlos después se pide la contraseña.`)) return;
+    const pg = DATA.pagos[persona];
+    pg.meses[ym] = pg.meses[ym] || {};
+    ["costoKm","costoHsExtra"].forEach(campo=>{
+      if(pg.meses[ym][campo] == null || pg.meses[ym][campo] === "") pg.meses[ym][campo] = costoMes(persona, ym, campo).valor;
+    });
+    const cierre = { cerrado: true, foto: fotoMes(obtenerFilasPagos(), ym) };
+    marcarCarga(cierre);
+    pg.cierres[ym] = cierre;
+    mesesDesbloqueados.delete(clave);
+    renderPagos(); persistir();
+    return;
+  }
+  if(accion === "habilitar"){
+    pedirClave("Habilitar edición", nombre, ()=>{ mesesDesbloqueados.add(clave); renderPagos(); });
+    return;
+  }
+  if(accion === "bloquear"){ mesesDesbloqueados.delete(clave); renderPagos(); return; }
+  if(accion === "reabrir"){
+    if(!confirm(`¿Reabrir ${nombre}? El mes deja de estar cerrado para todos los usuarios.`)) return;
+    delete DATA.pagos[persona].cierres[ym];
+    mesesDesbloqueados.delete(clave);
+    renderPagos(); persistir();
+  }
+});
+
+/* ============================================================
+   GASTOS DEL MES POR TIPO
+============================================================ */
+function gastosPorTipo(persona, ym){
+  const grupos = {};
+  DATA.movs[persona].filas.forEach(f=>{
+    if(mesDeFecha(f.fecha) !== ym) return;
+    const monto = Number(f.gastoMonto) || 0;
+    if(!monto) return;
+    const tipo = f.gastoTipo || "Sin tipo";
+    const g = grupos[tipo] = grupos[tipo] || { tipo, cant: 0, monto: 0, detalles: new Set() };
+    g.cant++; g.monto += monto;
+    if(tipo === "Otro" && (f.gastoDetalle||"").trim()) g.detalles.add(f.gastoDetalle.trim());
+  });
+  const lista = Object.values(grupos).sort((a,b)=> b.monto - a.monto);
+  const total = lista.reduce((a,g)=> a + g.monto, 0);
+  return { lista, total };
+}
+function renderGastosPorTipo(){
+  const tb = document.getElementById("tbodyGastosTipo");
+  const { lista, total } = gastosPorTipo(pagosPersonaActual, pagosMesActual);
+  if(!lista.length){ tb.innerHTML = `<tr><td colspan="4" class="empty-hint">Sin gastos extra en ${mesLabel(pagosMesActual)}.</td></tr>`; return; }
+  tb.innerHTML = lista.map(g=>{
+    const pct = total ? g.monto / total * 100 : 0;
+    const det = g.detalles.size ? `<div style="font-size:11px; color:var(--text-3);">${escHtml([...g.detalles].join(" · "))}</div>` : "";
+    return `<tr><td>${escHtml(g.tipo)}${det}</td><td style="font-family:var(--mono); text-align:center;">${g.cant}</td>
+      <td style="font-family:var(--mono);">${formatARS(g.monto)}</td>
+      <td><div class="gtipo-pct"><div class="gtipo-bar"><span style="width:${pct.toFixed(1)}%;"></span></div><span style="font-family:var(--mono); font-size:11px; width:44px; text-align:right;">${pct.toFixed(1)}%</span></div></td></tr>`;
+  }).join("") + `<tr><td><strong>Total</strong></td><td style="font-family:var(--mono); text-align:center;"><strong>${lista.reduce((a,g)=> a+g.cant,0)}</strong></td><td style="font-family:var(--mono);"><strong>${formatARS(total)}</strong></td><td></td></tr>`;
+}
+
+/* ============================================================
+   RESUMEN IMPRIMIBLE DEL MES (por chofer) — A4 vertical
+============================================================ */
+function htmlResumenMes(persona, ym){
+  const filas = obtenerFilasPagos();
+  const rec = calcularSemanasPagos(filas, f => f.valorKm + f.valorHsExtra, "pagoKm");
+  const ext = calcularSemanasPagos(filas, f => f.gastoTotal, "pagoExtra");
+  const rr = resumenMes(filas, rec, f=> f.valorKm + f.valorHsExtra, ym);
+  const re = resumenMes(filas, ext, f=> f.gastoTotal, ym);
+  const delMes = rr.delMes;
+  const cKm = costoMes(persona, ym, "costoKm").valor, cHs = costoMes(persona, ym, "costoHsExtra").valor;
+  const c = cierreMes(persona, ym);
+  const viajesMes = viajesDePersona(persona).filter(f=> mesDeFecha(f.fecha) === ym).length;
+  const tot = { km:0, hs:0, vKm:0, vHs:0, g:0 };
+  delMes.forEach(f=>{ tot.km += f.kmTotal; tot.hs += f.horasExtra; tot.vKm += f.valorKm; tot.vHs += f.valorHsExtra; tot.g += f.gastoTotal; });
+  const viajesPorDia = {};
+  viajesDePersona(persona).forEach(f=>{ viajesPorDia[f.fecha] = (viajesPorDia[f.fecha]||0) + 1; });
+
+  const filasDias = delMes.map(f=> `<tr>
+      <td>${formatDiaPago(f.dia.fecha)}</td><td class="num">${viajesPorDia[f.dia.fecha]||0}</td>
+      <td class="num">${f.kmTotal.toFixed(1)}</td><td class="num">${f.horasExtra.toFixed(2)}</td>
+      <td class="num">${formatARS(f.valorKm + f.valorHsExtra)}</td><td class="num">${formatARS(f.gastoTotal)}</td></tr>`).join("");
+
+  /* Semanas que cierran en el mes */
+  const semanasMes = rec.ordenSemanas.filter(wk=> rec.semanas[wk].mesCierre === ym);
+  const rangoSemana = wk=>{
+    const fs = filas.filter(f=> f.weekKey === wk).map(f=> f.dia.fecha);
+    return fs.length ? `${fs[0].slice(0,5)} – ${fs[fs.length-1].slice(0,5)}` : wk;
+  };
+  const filasSem = semanasMes.map(wk=>{
+    const a = rec.semanas[wk], b = ext.semanas[wk] || { debeAcumulado:0, pago:0 };
+    return `<tr><td>${rangoSemana(wk)}</td><td class="num">${formatARS(a.debeAcumulado)}</td><td class="num">${formatARS(a.pago)}</td>
+      <td class="num">${formatARS(b.debeAcumulado)}</td><td class="num">${formatARS(b.pago)}</td></tr>`;
+  }).join("");
+
+  const gt = gastosPorTipo(persona, ym);
+  const filasTipo = gt.lista.map(g=> `<tr><td>${escHtml(g.tipo)}${g.detalles.size?` <span style="color:var(--text-3);">(${escHtml([...g.detalles].join(", "))})</span>`:""}</td><td class="num">${g.cant}</td><td class="num">${formatARS(g.monto)}</td></tr>`).join("");
+
+  return `
+  <div class="card" style="border-radius:var(--radius);">
+    <div class="doc-header">
+      <div class="doc-logo">BT</div>
+      <div class="doc-title-col">
+        <div class="doc-title">Logistica Transporte</div>
+        <div class="doc-subtitle">Resumen mensual de pagos — ${escHtml(PERSONA_NOMBRE[persona])} · ${mesLabel(ym)}</div>
+      </div>
+      <div class="doc-meta">
+        <div class="meta-cell top"><div class="meta-label">Aprobación</div><div class="meta-value">${escHtml(DATA.metaAprobacion||"")}</div></div>
+        <div class="meta-cell top"><div class="meta-label">Entrada en vigor</div><div class="meta-value">${escHtml(DATA.metaVigor||"")}</div></div>
+        <div class="meta-cell"><div class="meta-label">Código</div><div class="meta-value">REG-014</div></div>
+        <div class="meta-cell"><div class="meta-label">Versión</div><div class="meta-value">01</div></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="res-datos">
+        <div><div class="meta-label">Chofer</div><div class="v">${escHtml(PERSONA_NOMBRE[persona])}</div></div>
+        <div><div class="meta-label">Mes</div><div class="v">${mesLabel(ym)}</div></div>
+        <div><div class="meta-label">Costo x Km / x Hs Extra</div><div class="v">${formatARS(cKm)} / ${formatARS(cHs)}</div></div>
+        <div><div class="meta-label">Estado</div><div class="v">${c ? "Cerrado" : "Abierto"}</div></div>
+      </div>
+
+      <div class="res-bloque">
+        <div class="section-title">Detalle diario</div>
+        <table class="res-tabla">
+          <thead><tr><th>Día</th><th class="num">Viajes</th><th class="num">Km</th><th class="num">Hs extra</th><th class="num">Recorridos</th><th class="num">Gastos extra</th></tr></thead>
+          <tbody>${filasDias || `<tr><td colspan="6" class="empty-hint">Sin días cargados.</td></tr>`}
+            <tr class="total"><td>Total</td><td class="num">${viajesMes}</td><td class="num">${tot.km.toFixed(1)}</td><td class="num">${tot.hs.toFixed(2)}</td><td class="num">${formatARS(tot.vKm + tot.vHs)}</td><td class="num">${formatARS(tot.g)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="res-bloque">
+        <div class="section-title">Gastos extra por tipo</div>
+        <table class="res-tabla">
+          <thead><tr><th>Tipo</th><th class="num">Cantidad</th><th class="num">Monto</th></tr></thead>
+          <tbody>${filasTipo || `<tr><td colspan="3" class="empty-hint">Sin gastos extra.</td></tr>`}
+            <tr class="total"><td>Total</td><td class="num">${gt.lista.reduce((a,g)=> a+g.cant,0)}</td><td class="num">${formatARS(gt.total)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="res-bloque">
+        <div class="section-title">Pagos por semana</div>
+        <table class="res-tabla">
+          <thead><tr><th>Semana</th><th class="num">Debe recorridos</th><th class="num">Pagado recorridos</th><th class="num">Debe extras</th><th class="num">Pagado extras</th></tr></thead>
+          <tbody>${filasSem || `<tr><td colspan="5" class="empty-hint">Ninguna semana cierra en este mes.</td></tr>`}</tbody>
+        </table>
+      </div>
+
+      <div class="res-bloque">
+        <div class="section-title">Resumen</div>
+        <table class="res-tabla">
+          <thead><tr><th></th><th class="num">Recorridos</th><th class="num">Extras</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            <tr><td>Saldo anterior</td><td class="num">${formatARS(rr.saldoInicio)}</td><td class="num">${formatARS(re.saldoInicio)}</td><td class="num">${formatARS(rr.saldoInicio + re.saldoInicio)}</td></tr>
+            <tr><td>Generado en el mes</td><td class="num">${formatARS(rr.generado)}</td><td class="num">${formatARS(re.generado)}</td><td class="num">${formatARS(rr.generado + re.generado)}</td></tr>
+            <tr><td>Pagado en el mes</td><td class="num">${formatARS(rr.pagado)}</td><td class="num">${formatARS(re.pagado)}</td><td class="num">${formatARS(rr.pagado + re.pagado)}</td></tr>
+            <tr class="total"><td>Saldo al cierre</td><td class="num">${formatARS(rr.saldoFinal)}</td><td class="num">${formatARS(re.saldoFinal)}</td><td class="num">${formatARS(rr.saldoFinal + re.saldoFinal)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="res-firmas"><div>Firma y aclaración — Chofer</div><div>Firma y aclaración — Responsable</div></div>
+    </div>
+  </div>`;
+}
+function imprimirResumenMes(){
+  const cont = document.getElementById("resumenImprimible");
+  cont.innerHTML = htmlResumenMes(pagosPersonaActual, pagosMesActual);
+  const st = document.createElement("style");
+  st.id = "pageResumen";
+  st.textContent = "@media print{ @page{ size:A4 portrait; margin:15mm 14mm; } }";
+  document.head.appendChild(st);
+  document.body.classList.add("print-resumen");
+  const titulo = document.title;
+  document.title = `REG-014 Resumen ${PERSONA_NOMBRE[pagosPersonaActual]} ${mesLabel(pagosMesActual)}`;
+  const limpiar = ()=>{
+    document.body.classList.remove("print-resumen");
+    const x = document.getElementById("pageResumen"); if(x) x.remove();
+    cont.innerHTML = "";
+    document.title = titulo;
+    window.removeEventListener("afterprint", limpiar);
+  };
+  window.addEventListener("afterprint", limpiar);
+  window.print();
+}
 
 /* ============================================================
    LOGIN / PERMISOS
